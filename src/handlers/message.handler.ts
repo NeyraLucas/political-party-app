@@ -8,12 +8,19 @@ export const createErrorResponse = (err: string): WebSocketResponse => {
     }
 }
 
-const handleAddParty = (payload: unknown): WebSocketResponse => {
+const handleAddParty = (payload: any): WebSocketResponse => {
+    if (!payload?.name || !payload?.color || !payload?.borderColor) {
+        return createErrorResponse('Invalid payload');
+    }
+
+    const newParty = partyService.addParty(
+        payload.name,
+        payload.color,
+        payload.borderColor
+    )
     return {
         type: 'PARTY_ADDED',
-        payload: {
-            party: payload
-        }
+        payload: newParty
     }
 }
 
@@ -24,39 +31,78 @@ const handleGetParties = (): WebSocketResponse => {
     }
 }
 
-const handleUpdateParty = (payload: unknown): WebSocketResponse => {
+const handleUpdateParty = (payload: any): WebSocketResponse => {
+    if (!payload?.id) {
+        return createErrorResponse('Invalid payload');
+    }
+
+    const updatedParty = partyService.update(
+        payload.id,
+        {
+            name: payload.name,
+            borderColor: payload.borderColor,
+            votes: payload.votes
+        }
+    )
+
+    if (!updatedParty) {
+        return createErrorResponse('Party not found');
+    }
+
     return {
         type: 'PARTY_UPDATED',
-        payload: {
-            party: payload
-        }
+        payload: updatedParty
     }
 }
 
-const handleDeleteParty = (payload: unknown): WebSocketResponse => {
+const handleDeleteParty = (payload: any): WebSocketResponse => {
+    if (!payload?.id) {
+        return createErrorResponse('Invalid payload');
+    }
+
+    const deleted = partyService.delete(payload.id);
+
+    if (!deleted) {
+        return createErrorResponse(`Party with id ${payload.id} not found`);
+    }
+
     return {
         type: 'PARTY_DELETED',
-        payload: {
-            party: payload
-        }
+        payload: deleted
     }
 }
 
-const handleIncrementVotes = (payload: unknown): WebSocketResponse => {
+const handleIncrementVotes = (payload: any): WebSocketResponse => {
+    if (!payload?.id) {
+        return createErrorResponse('Invalid payload');
+    }
+
+    const updatedParty = partyService.incrementVotes(payload.id);
+
+    if (!updatedParty) {
+        return createErrorResponse(`Party with id ${payload.id} not found`);
+    }
+
     return {
         type: 'VOTES_UPDATED',
-        payload: {
-            party: payload
-        }
+        payload: updatedParty
     }
 }
 
-const handleDecrementVotes = (payload: unknown): WebSocketResponse => {
+const handleDecrementVotes = (payload: any): WebSocketResponse => {
+    if (!payload?.id) {
+        return createErrorResponse('Invalid payload');
+    }
+
+    const updatedParty = partyService.decrementVotes(payload.id);
+
+    if (!updatedParty) {
+        return createErrorResponse(`Party with id ${payload.id} not found`);
+    }
+
     return {
         type: 'VOTES_UPDATED',
-        payload: {
-            party: payload
-        }
+        payload: updatedParty
     }
 }
 
