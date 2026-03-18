@@ -1,12 +1,13 @@
+import { messageSchema, type MessageParsed } from "../schemas/websocket-message.schema";
 import { partyService } from "../services/party-service";
 import type { IWebSocketMessage, WebSocketResponse } from "../types";
-import { 
-    createErrorResponse, 
-    createInvalidPayloadError, 
-    createPartyNotFoundError 
+import {
+    createErrorResponse,
+    createInvalidPayloadError,
+    createPartyNotFoundError
 } from "../utils/error-responses";
 
-const handleAddParty = (payload: any): WebSocketResponse => {
+const handleAddParty = (payload: MessageParsed['payload']): WebSocketResponse => {
     if (!payload?.name || !payload?.color || !payload?.borderColor) {
         return createInvalidPayloadError();
     }
@@ -29,7 +30,7 @@ const handleGetParties = (): WebSocketResponse => {
     }
 }
 
-const handleUpdateParty = (payload: any): WebSocketResponse => {
+const handleUpdateParty = (payload: MessageParsed['payload']): WebSocketResponse => {
     if (!payload?.id) {
         return createInvalidPayloadError();
     }
@@ -53,7 +54,7 @@ const handleUpdateParty = (payload: any): WebSocketResponse => {
     }
 }
 
-const handleDeleteParty = (payload: any): WebSocketResponse => {
+const handleDeleteParty = (payload: MessageParsed['payload']): WebSocketResponse => {
     if (!payload?.id) {
         return createInvalidPayloadError();
     }
@@ -70,7 +71,7 @@ const handleDeleteParty = (payload: any): WebSocketResponse => {
     }
 }
 
-const handleIncrementVotes = (payload: any): WebSocketResponse => {
+const handleIncrementVotes = (payload: MessageParsed['payload']): WebSocketResponse => {
     if (!payload?.id) {
         return createInvalidPayloadError();
     }
@@ -87,7 +88,7 @@ const handleIncrementVotes = (payload: any): WebSocketResponse => {
     }
 }
 
-const handleDecrementVotes = (payload: any): WebSocketResponse => {
+const handleDecrementVotes = (payload: MessageParsed['payload']): WebSocketResponse => {
     if (!payload?.id) {
         return createInvalidPayloadError();
     }
@@ -108,9 +109,16 @@ export const handleMessage = (message: string): WebSocketResponse => {
 
     try {
         const jsonData: IWebSocketMessage = JSON.parse(message);
-        console.log({ payload: jsonData });
+        const parsedResult = messageSchema.safeParse(jsonData);
 
-        const { type, payload } = jsonData;
+        if (!parsedResult.success) {
+            console.log(parsedResult.error);
+            const errorMessage = parsedResult.error.issues.map(issue => issue.message).join(', ');
+            return createErrorResponse(`Validation error: ${errorMessage}`)
+        }
+
+
+        const { type, payload } = parsedResult.data;
 
         switch (type) {
             case 'ADD_PARTY':
